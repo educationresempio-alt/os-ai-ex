@@ -1,0 +1,3 @@
+* text=auto
+overlay/** text eol=lf
+scripts/** text eol=lf

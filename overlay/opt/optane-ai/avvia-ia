@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -u
+
+base=/opt/optane-ai
+model="$base/model.gguf"
+port=${OPTANE_AI_PORT:-9931}
+url="http://127.0.0.1:$port"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/optane-ai"
+mkdir -p "$state"
+exec {lock}>"$state/launcher.lock"
+if ! flock -n "$lock"; then
+    xdg-open "$url" {lock}>&- >/dev/null 2>&1 &
+    exit 0
+fi
+
+server_pid=
+stop_server() {
+    if [[ -n $server_pid ]]; then
+        kill "$server_pid" 2>/dev/null || true
+        wait "$server_pid" 2>/dev/null || true
+        server_pid=
+    fi
+}
+trap stop_server EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+if [[ ! -r $model ]]; then
+    printf 'Modello non disponibile. Avvia Kali con la voce Persistenza.\n' >&2
+    read -r -p 'Premi Invio per chiudere. '
+    exit 1
+fi
+
+threads=$(nproc)
+(( threads <= 4 )) || threads=4
+ui_opened=false
+run_server() {
+    local backend=$1
+    shift
+    local bin="$base/$backend/llama-server"
+    local log="$state/$backend.log"
+    printf 'Avvio del modello tramite %s...\n' "$backend"
+    LD_LIBRARY_PATH="$base/$backend" "$bin" --host 127.0.0.1 --port "$port" \
+        --model "$model" --ctx-size 4096 --parallel 1 --threads "$threads" \
+        --alias 'Qwen3 1.7B Abliterated' "$@" {lock}>&- >"$log" 2>&1 &
+    server_pid=$!
+    for ((attempt=0; attempt<150; attempt++)); do
+        if ! kill -0 "$server_pid" 2>/dev/null; then
+            stop_server
+            return 1
+        fi
+        if curl --noproxy '*' -fsS --max-time 1 "$url/health" >/dev/null 2>&1; then
+            if [[ $backend == vulkan ]] && grep -q 'offloaded 0/' "$log"; then
+                stop_server
+                return 1
+            fi
+            printf 'Chat disponibile su %s (%s). Chiudi questa finestra per fermarla.\n' "$url" "$backend"
+            if [[ $ui_opened == false && ${OPTANE_AI_NO_BROWSER:-0} != 1 ]]; then
+                xdg-open "$url" {lock}>&- >/dev/null 2>&1 &
+                ui_opened=true
+            fi
+            wait "$server_pid"
+            local result=$?
+            server_pid=
+            return "$result"
+        fi
+        sleep 1
+    done
+    stop_server
+    return 1
+}
+
+if ss -H -ltn "sport = :$port" | grep -q .; then
+    printf 'La porta %s è già in uso. Chiudi il programma che la occupa e riprova.\n' "$port" >&2
+    read -r -p 'Premi Invio per chiudere. '
+    exit 1
+fi
+
+# Esclude il driver Vulkan software, che usa la CPU.
+export VK_LOADER_DRIVERS_DISABLE='*lvp*'
+if [[ ${OPTANE_AI_FORCE_CPU:-0} != 1 ]]; then
+    devices=$(timeout 15s env LD_LIBRARY_PATH="$base/vulkan" "$base/vulkan/llama-server" --list-devices 2>&1) || true
+    printf '%s\n' "$devices" >"$state/vulkan-probe.log"
+    if grep -Eq '^[[:space:]]*Vulkan[0-9]+:' <<<"$devices"; then
+        if run_server vulkan --gpu-layers auto --fit on; then exit 0; fi
+        printf 'Avvio Vulkan non riuscito. Passaggio alla CPU.\n'
+    else
+        printf 'GPU Vulkan compatibile non rilevata.\n'
+    fi
+fi
+
+if ! run_server cpu --gpu-layers 0; then
+    printf 'Avvio non riuscito. Dettagli in %s/cpu.log\n' "$state" >&2
+    read -r -p 'Premi Invio per chiudere. '
+    exit 1
+fi

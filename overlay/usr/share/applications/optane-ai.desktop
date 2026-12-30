@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=IA locale — Qwen
+Comment=Avvia il modello locale con GPU o CPU
+Exec=/opt/optane-ai/avvia-ia
+Icon=applications-science
+Terminal=true
+Categories=Utility;
