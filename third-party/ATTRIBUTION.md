@@ -1,0 +1,4 @@
+# Componenti della release
+
+- **llama.cpp**, build b13837, eseguibili CPU e Vulkan per Linux x86-64. Il pacchetto riutilizza i binari rilasciati dal progetto e include la licenza MIT originale. [Build e sorgenti](https://github.com/ggml-org/llama.cpp/releases/tag/b13837) · [Licenza](llama.cpp-MIT.txt)
+- **Huihui Qwen3 1.7B Abliterated v2**, GGUF Q4_K_M per llama.cpp. Il modello Qwen3 1.7B di partenza è stato modificato da Huihui AI con abliteration e quantizzato in GGUF da mradermacher. Il pacchetto include la licenza Apache 2.0 del modello. [Qwen3 1.7B](https://huggingface.co/Qwen/Qwen3-1.7B) · [Modello modificato](https://huggingface.co/huihui-ai/Huihui-Qwen3-1.7B-abliterated-v2) · [GGUF](https://huggingface.co/mradermacher/Huihui-Qwen3-1.7B-abliterated-v2-GGUF) · [Licenza](Qwen3-Apache-2.0.txt)

@@ -10,6 +10,10 @@ Kali Live 2026.4 con desktop Xfce e chat IA locale, pensato per un disco USB da 
 
 Il launcher prova llama.cpp con Vulkan quando trova una GPU esposta da un driver compatibile. Se non ne trova una o l'avvio Vulkan fallisce, usa il runtime CPU. L'elaborazione avviene sulla macchina avviata dalla USB. La disponibilità di Vulkan dipende dal PC e dal firmware. Kali Live include i driver Vulkan Mesa.
 
+## Scaricare la release
+
+La [release v1.0.0](https://github.com/educationresempio-alt/os-ai-ex/releases/tag/v1.0.0) include la partizione persistente già popolata con modello e runtime. Lo script fornito la unisce all’ISO ufficiale di Kali Live e produce l’immagine USB verificata. Segui le [istruzioni di assemblaggio](RELEASE.md).
+
 ## Costruzione
 
 Da Linux o WSL2 servono Python 3.12, curl, aria2 ed e2fsprogs. L'immagine finale occupa 14,4 GB e la costruzione usa anche spazio temporaneo. Oltre agli asset scaricati, considera circa 25 GB liberi per l'immagine e i file temporanei.
